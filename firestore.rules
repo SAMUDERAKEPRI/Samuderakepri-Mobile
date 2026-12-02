@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'isDarkTheme',
+          'fontSizeScale',
+          'autoCacheOffline',
+          'notificationsEnabled',
+          'hasGelarFaktaAccess',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'isDarkTheme',
+          'fontSizeScale',
+          'autoCacheOffline',
+          'notificationsEnabled',
+          'hasGelarFaktaAccess',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && data.isDarkTheme is bool
+        && data.fontSizeScale is number
+        && data.fontSizeScale >= 0.8
+        && data.fontSizeScale <= 1.5
+        && data.autoCacheOffline is bool
+        && data.notificationsEnabled is bool
+        && data.hasGelarFaktaAccess is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, articleId) {
+      return data.keys().hasAll([
+          'articleId',
+          'userId',
+          'title',
+          'excerpt',
+          'category',
+          'region',
+          'imageUrl',
+          'articleUrl',
+          'author',
+          'publishedLabel',
+          'publishedTimestamp',
+          'readTimeMinutes',
+          'isInvestigative',
+          'isExclusive',
+          'savedAt'
+        ])
+        && data.keys().hasOnly([
+          'articleId',
+          'userId',
+          'title',
+          'excerpt',
+          'category',
+          'region',
+          'imageUrl',
+          'articleUrl',
+          'author',
+          'publishedLabel',
+          'publishedTimestamp',
+          'readTimeMinutes',
+          'isInvestigative',
+          'isExclusive',
+          'savedAt'
+        ])
+        && isValidId(data.articleId)
+        && data.articleId == articleId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 300
+        && data.excerpt is string
+        && data.excerpt.size() <= 1000
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 80
+        && data.region is string
+        && data.region.size() >= 1
+        && data.region.size() <= 80
+        && data.imageUrl is string
+        && data.imageUrl.size() <= 1000
+        && data.articleUrl is string
+        && data.articleUrl.size() <= 1000
+        && data.author is string
+        && data.author.size() >= 1
+        && data.author.size() <= 120
+        && data.publishedLabel is string
+        && data.publishedLabel.size() <= 80
+        && data.publishedTimestamp is number
+        && data.publishedTimestamp >= 0
+        && data.readTimeMinutes is number
+        && data.readTimeMinutes >= 1
+        && data.readTimeMinutes <= 120
+        && data.isInvestigative is bool
+        && data.isExclusive is bool
+        && data.savedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'email',
+            'isDarkTheme',
+            'fontSizeScale',
+            'autoCacheOffline',
+            'notificationsEnabled',
+            'updatedAt'
+          ])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'hasGelarFaktaAccess',
+              'updatedAt'
+            ])
+            && incoming().hasGelarFaktaAccess == true
+          )
+        );
+      allow delete: if isOwner(userId);
+
+      match /bookmarks/{articleId} {
+        allow get: if isOwner(userId)
+          && isValidId(articleId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isOwner(userId)
+          && resource.data.userId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(articleId)
+          && isValidBookmark(incoming(), userId, articleId)
+          && incoming().savedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isOwner(userId)
+          && isValidId(articleId)
+          && isValidBookmark(incoming(), userId, articleId)
+          && incoming().userId == existing().userId
+          && incoming().articleId == existing().articleId
+          && incoming().savedAt == existing().savedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'excerpt',
+            'imageUrl',
+            'publishedLabel'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isOwner(userId)
+          && isValidId(articleId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

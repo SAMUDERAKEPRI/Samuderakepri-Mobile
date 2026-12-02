@@ -1,0 +1,188 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferensi pembaca dan profil pengguna terautentikasi Samudera Kepri.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "ID unik pengguna Firebase Auth yang harus sama dengan auth.uid.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan pembaca.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email Google pembaca (terisolasi pada dokumen milik pemilik).",
+          "maxLength": 254
+        },
+        "isDarkTheme": {
+          "type": "boolean",
+          "description": "Preferensi tema gelap aplikasi."
+        },
+        "fontSizeScale": {
+          "type": "number",
+          "description": "Skala ukuran huruf artikel (0.8 sampai 1.5)."
+        },
+        "autoCacheOffline": {
+          "type": "boolean",
+          "description": "Status simpan cache artikel otomatis untuk mode offline."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Status notifikasi berita utama."
+        },
+        "hasGelarFaktaAccess": {
+          "type": "boolean",
+          "description": "Status akses penuh laporan investigasi Gelar Fakta."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil dari serverTimestamp Firestore."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir dari serverTimestamp Firestore."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "isDarkTheme",
+        "fontSizeScale",
+        "autoCacheOffline",
+        "notificationsEnabled",
+        "hasGelarFaktaAccess",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookmarkedArticle": {
+      "title": "BookmarkedArticle",
+      "description": "Artikel berita yang ditandai tersimpan oleh pembaca agar sinkron antar perangkat.",
+      "type": "object",
+      "properties": {
+        "articleId": {
+          "type": "string",
+          "description": "ID artikel yang telah dinormalisasi agar sesuai pola ID dokumen Firestore.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "ID pemilik bookmark yang harus sama dengan auth.uid.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Judul artikel berita.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Ringkasan singkat artikel.",
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori rubrik berita.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "region": {
+          "type": "string",
+          "description": "Wilayah Kepulauan Riau terkait berita.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL gambar utama artikel.",
+          "maxLength": 1000
+        },
+        "articleUrl": {
+          "type": "string",
+          "description": "URL kanonik artikel di samuderakepri.co.id.",
+          "maxLength": 1000
+        },
+        "author": {
+          "type": "string",
+          "description": "Nama penulis atau redaksi.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "publishedLabel": {
+          "type": "string",
+          "description": "Label tanggal terbit artikel.",
+          "maxLength": 80
+        },
+        "publishedTimestamp": {
+          "type": "number",
+          "description": "Stempel waktu terbit dalam milidetik Unix."
+        },
+        "readTimeMinutes": {
+          "type": "number",
+          "description": "Estimasi waktu baca dalam menit."
+        },
+        "isInvestigative": {
+          "type": "boolean",
+          "description": "Menandai artikel termasuk liputan investigasi Gelar Fakta."
+        },
+        "isExclusive": {
+          "type": "boolean",
+          "description": "Menandai artikel bersifat eksklusif."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penyimpanan bookmark dari serverTimestamp Firestore."
+        }
+      },
+      "required": [
+        "articleId",
+        "userId",
+        "title",
+        "excerpt",
+        "category",
+        "region",
+        "imageUrl",
+        "articleUrl",
+        "author",
+        "publishedLabel",
+        "publishedTimestamp",
+        "readTimeMinutes",
+        "isInvestigative",
+        "isExclusive",
+        "savedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Dokumen profil dan preferensi pembaca milik masing-masing pengguna terautentikasi."
+    },
+    "/users/{userId}/bookmarks/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/BookmarkedArticle"
+      },
+      "description": "Subkoleksi artikel tersimpan (bookmark) milik pengguna."
+    }
+  }
+}
