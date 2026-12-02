@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUp, Bookmark, Clock, Lock, Waves, WifiOff } from 'lucide-react';
 import { Article } from '../types/news';
 

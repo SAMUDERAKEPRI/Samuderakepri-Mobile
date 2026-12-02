@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ExternalLink, RefreshCw, Share2 } from 'lucide-react';
 import { OfflineStatusBanner } from '../components/NewsCards';
 import { PRIVACY_POLICY_URL } from '../types/news';

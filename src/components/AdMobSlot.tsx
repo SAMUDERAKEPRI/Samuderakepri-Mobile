@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { ADMOB_CONFIG, AdMobSlotKey } from '../config/admobConfig';
 
 declare global {

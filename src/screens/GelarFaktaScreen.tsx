@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight, Bookmark, Lock, MessageCircle } from 'lucide-react';
 import { EditorialImage, OfflineStatusBanner, ScrollToTopFab } from '../components/NewsCards';
 import { CleanLogoTopBar } from '../components/TopBar';

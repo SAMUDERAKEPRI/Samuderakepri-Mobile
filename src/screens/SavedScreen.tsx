@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Bookmark, CloudDownload, Trash2 } from 'lucide-react';
 import { NewsArticleCard, OfflineStatusBanner } from '../components/NewsCards';
 import { CleanLogoTopBar } from '../components/TopBar';
