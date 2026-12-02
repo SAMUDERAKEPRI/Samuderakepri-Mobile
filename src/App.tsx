@@ -108,13 +108,11 @@ export default function App() {
             article={selectedArticle}
             isOnline={store.isOnline}
             fontSizeScale={store.preferences.fontSizeScale}
-            hasGelarFaktaAccess={store.preferences.hasGelarFaktaAccess}
             onBack={() => setSelectedArticleId(null)}
             onToggleBookmark={store.toggleBookmark}
             onShare={(art) => handleShare(art.title, art.articleUrl)}
             onOpenInWebView={(url) => setWebPortalUrl(url)}
             onOpenWhatsApp={(url) => openExternalAnchor(url)}
-            onUnlockExclusiveAccess={store.grantGelarFaktaAccess}
           />
 
           {toastMessage && (
@@ -183,6 +181,7 @@ export default function App() {
           {activeTab === 'profil' && (
             <ProfileScreen
               preferences={store.preferences}
+              isOnline={store.isOnline}
               onToggleDarkTheme={store.setDarkTheme}
               onSelectFontScale={store.setFontSizeScale}
               onToggleAutoCache={store.setAutoCacheOffline}

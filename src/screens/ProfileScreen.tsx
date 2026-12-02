@@ -6,8 +6,6 @@ import {
   FileText,
   Gavel,
   Globe,
-  LogIn,
-  LogOut,
   MessageCircle,
   Moon,
   Share2,
@@ -18,11 +16,11 @@ import {
 } from 'lucide-react';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { CleanLogoTopBar } from '../components/TopBar';
-import { useFirebase } from '../contexts/FirebaseContext';
 import { APP_BUILD_INFO, UserPreferences } from '../types/news';
 
 interface ProfileScreenProps {
   preferences: UserPreferences;
+  isOnline?: boolean;
   onToggleDarkTheme: (enabled: boolean) => void;
   onSelectFontScale: (scale: number) => void;
   onToggleAutoCache: (enabled: boolean) => void;
@@ -35,6 +33,7 @@ interface ProfileScreenProps {
 
 export function ProfileScreen({
   preferences,
+  isOnline = true,
   onToggleDarkTheme,
   onSelectFontScale,
   onToggleAutoCache,
@@ -44,7 +43,6 @@ export function ProfileScreen({
   onOpenWhatsApp,
   onShareApp,
 }: ProfileScreenProps) {
-  const { user, authReady, authBusy, authError, signInWithGoogle, signOutUser } = useFirebase();
   const [showLegalModal, setShowLegalModal] = useState(false);
   const [showOpenSourceModal, setShowOpenSourceModal] = useState(false);
 
@@ -58,16 +56,9 @@ export function ProfileScreen({
     { scale: 1.2, label: 'Besar' },
   ];
 
-  const readerName = user?.displayName?.trim() || 'Pembaca Samudera Kepri';
-  const readerSubtitle = user
-    ? 'Akun Google Tersinkron · Mode Offline Siap'
-    : preferences.hasGelarFaktaAccess
-      ? 'Akses Eksklusif Bedah Gelar Fakta Aktif'
-      : 'Pembaca Reguler · Mode Offline Siap';
-
   return (
     <div className="min-h-full pb-24">
-      <CleanLogoTopBar />
+      <CleanLogoTopBar isOnline={isOnline} showHeaderBanner />
 
       <main className="px-4 pt-4 space-y-5">
         {/* Reader Profile Summary */}
@@ -82,60 +73,21 @@ export function ProfileScreen({
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <h1 className="font-serif text-base font-bold leading-snug break-words text-slate-900 dark:text-white">
-                  {readerName}
+                  Pembaca Samudera Kepri
                 </h1>
-                {(preferences.hasGelarFaktaAccess || Boolean(user)) && (
+                {preferences.hasGelarFaktaAccess && (
                   <Verified className="w-5 h-5 text-[#00A896] shrink-0 mt-0.5" />
                 )}
               </div>
               <p className="text-xs font-medium leading-relaxed break-words text-[#003366] dark:text-[#00C9A7] mt-1">
-                {readerSubtitle}
+                {preferences.hasGelarFaktaAccess
+                  ? 'Akses Eksklusif Bedah Gelar Fakta Aktif'
+                  : 'Pembaca Reguler · Mode Offline Siap'}
               </p>
             </div>
           </div>
 
-          {authReady && (
-            <div className="space-y-2">
-              {user ? (
-                <button
-                  type="button"
-                  onClick={() => void signOutUser()}
-                  disabled={authBusy}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#233B59] bg-slate-50 dark:bg-[#162D4C] hover:bg-slate-100 dark:hover:bg-[#1C385E] text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>{authBusy ? 'Memproses...' : 'Keluar Akun Google'}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void signInWithGoogle()}
-                  disabled={authBusy}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#003366] hover:bg-[#002850] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <LogIn className="w-4 h-4 shrink-0" />
-                  <span>
-                    {authBusy ? 'Menghubungkan...' : 'Masuk dengan Google (Sinkron Bookmark)'}
-                  </span>
-                </button>
-              )}
-              {authError && (
-                <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400 leading-relaxed break-words">
-                  {authError}
-                </p>
-              )}
-            </div>
-          )}
-
           <PWAInstallButton variant="full" />
-
-          <p className="text-xs leading-relaxed break-words text-slate-600 dark:text-slate-300">
-            Aplikasi web &amp; Android terverifikasi untuk domain{' '}
-            <span className="font-semibold text-slate-800 dark:text-slate-100">
-              samuderakepri.co.id
-            </span>{' '}
-            ({APP_BUILD_INFO.packageName}).
-          </p>
         </section>
 
         {/* Official Banner */}

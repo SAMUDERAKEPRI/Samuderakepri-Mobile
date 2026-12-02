@@ -1,0 +1,40 @@
+{
+  "packageId": "com.samuderakepri",
+  "host": "samuderakepri-mobile.web.app",
+  "name": "Samudera Kepri",
+  "launcherName": "Samudera",
+  "display": "standalone",
+  "themeColor": "#003366",
+  "themeColorDark": "#0B1324",
+  "navigationColor": "#003366",
+  "navigationColorDark": "#0F2138",
+  "navigationDividerColor": "#E2E8F0",
+  "navigationDividerColorDark": "#233B59",
+  "backgroundColor": "#003366",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://samuderakepri-mobile.web.app/pwa-512x512.png",
+  "maskableIconUrl": "https://samuderakepri-mobile.web.app/pwa-maskable-512x512.png",
+  "monochromeIconUrl": "https://samuderakepri-mobile.web.app/pwa-192x192.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./keystore-samuderakepri.jks",
+    "alias": "SAMUDERAKEPRI"
+  },
+  "appVersionName": "2.0.2.1.0",
+  "appVersionCode": 5,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://samuderakepri-mobile.web.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": "true",
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://samuderakepri-mobile.web.app/",
+  "minSdkVersion": 24,
+  "orientation": "portrait"
+}

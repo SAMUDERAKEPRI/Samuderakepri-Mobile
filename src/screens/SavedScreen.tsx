@@ -31,7 +31,7 @@ export function SavedScreen({
 
   return (
     <div className="min-h-full pb-24">
-      <CleanLogoTopBar />
+      <CleanLogoTopBar isOnline={isOnline} showHeaderBanner />
 
       {!isOnline && <OfflineStatusBanner cachedCount={allArticles.length} />}
 
