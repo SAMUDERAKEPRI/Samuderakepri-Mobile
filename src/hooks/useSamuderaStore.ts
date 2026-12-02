@@ -353,7 +353,8 @@ export function useSamuderaStore() {
   const fetchMaritimeWeather = useCallback(async () => {
     try {
       const res = await fetch('/api/weather');
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
         const data = (await res.json()) as MaritimeWeatherInfo;
         setMaritimeWeather(data);
       }
@@ -411,7 +412,8 @@ export function useSamuderaStore() {
             ? `?category=${encodeURIComponent(targetCategory)}`
             : '';
         const res = await fetch(`/api/news${params}`);
-        if (!res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
           throw new Error('Failed to fetch news');
         }
         const data = (await res.json()) as { articles?: Article[] };
