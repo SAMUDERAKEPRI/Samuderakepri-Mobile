@@ -31,13 +31,24 @@ export interface BannerSyncOptions {
 let initPromise: Promise<boolean> | null = null;
 let listenersRegistered = false;
 let currentBannerKey: string | null = null;
-let bannerVisible = false;
+let activeBannerAdId: string | null = null;
+let activeBannerAdSize: BannerAdSize | null = null;
+let bannerCreated = false;
+let bannerLoaded = false;
 let currentBannerOffsetPx = 0;
 let bannerRetryCount = 0;
 let bannerRetryTimer: number | null = null;
 let lastBannerOptions: BannerSyncOptions | null = null;
+let bannerOpQueue: Promise<void> = Promise.resolve();
+let nativeFeedQueue: Promise<void> = Promise.resolve();
 
 const bannerListeners: PluginListenerHandle[] = [];
+
+function enqueueBannerOp(op: () => Promise<void>): Promise<void> {
+  const next = bannerOpQueue.then(op, op);
+  bannerOpQueue = next.catch(() => {});
+  return next;
+}
 
 function clearBannerRetryTimer(): void {
   if (bannerRetryTimer !== null && typeof window !== 'undefined') {
@@ -113,10 +124,13 @@ async function registerGlobalAdMobListeners(): Promise<void> {
   try {
     bannerListeners.push(
       await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
-        bannerVisible = true;
+        bannerLoaded = true;
         bannerRetryCount = 0;
         clearBannerRetryTimer();
         console.info('[AdMob][Banner] onAdLoaded:', currentBannerKey);
+      }),
+      await AdMob.addListener(BannerAdPluginEvents.AdImpression, () => {
+        console.info('[AdMob][Banner] onAdImpression:', currentBannerKey);
       }),
       await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (error: AdMobError) => {
         console.error('[AdMob][Banner][onAdFailedToLoad]', {
@@ -124,8 +138,12 @@ async function registerGlobalAdMobListeners(): Promise<void> {
           message: error?.message,
           activeBanner: currentBannerKey,
           retryCount: bannerRetryCount,
+          isTesting: IS_TESTING,
         });
-        bannerVisible = false;
+        bannerCreated = false;
+        bannerLoaded = false;
+        activeBannerAdId = null;
+        activeBannerAdSize = null;
         currentBannerKey = null;
         setBannerCssOffset(0);
         scheduleBannerRetry();
@@ -216,9 +234,9 @@ export async function initAdMob(): Promise<boolean> {
   return initPromise;
 }
 
-export async function syncNativeBanner(options: BannerSyncOptions): Promise<void> {
+export function syncNativeBanner(options: BannerSyncOptions): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
-    return;
+    return Promise.resolve();
   }
 
   const position = options.position ?? BannerAdPosition.BOTTOM_CENTER;
@@ -232,137 +250,204 @@ export async function syncNativeBanner(options: BannerSyncOptions): Promise<void
   lastBannerOptions = { ...options, position, marginDp: margin, adSize };
   clearBannerRetryTimer();
 
-  const ready = await initAdMob();
-  if (!ready) {
-    return;
-  }
+  return enqueueBannerOp(async () => {
+    // Skip stale queued request if a newer banner sync superseded it
+    if (!lastBannerOptions || lastBannerOptions.adId !== options.adId || lastBannerOptions.marginDp !== margin) {
+      return;
+    }
 
-  if (bannerVisible && currentBannerKey === nextKey) {
-    return;
-  }
+    const ready = await initAdMob();
+    if (!ready) {
+      return;
+    }
 
-  currentBannerKey = nextKey;
+    if (bannerCreated && currentBannerKey === nextKey) {
+      return;
+    }
 
-  try {
-    await AdMob.showBanner({
-      adId: options.adId,
-      adSize,
-      position,
-      margin,
-      isTesting: IS_TESTING,
-    });
-    bannerVisible = true;
-  } catch (error) {
-    bannerVisible = false;
-    currentBannerKey = null;
-    setBannerCssOffset(0);
-    console.error('[AdMob][Banner][onAdFailedToLoad] showBanner exception:', {
-      adId: options.adId,
-      error,
-    });
-    scheduleBannerRetry();
-  }
+    // BannerExecutor.updateExistingAdView() does not change adUnitId or adSize;
+    // remove the existing AdView cleanly before loading a different ad unit.
+    if (bannerCreated && (activeBannerAdId !== options.adId || activeBannerAdSize !== adSize)) {
+      await AdMob.removeBanner().catch(() => {});
+      bannerCreated = false;
+      bannerLoaded = false;
+      activeBannerAdId = null;
+      activeBannerAdSize = null;
+      setBannerCssOffset(0);
+    }
+
+    currentBannerKey = nextKey;
+
+    try {
+      await AdMob.showBanner({
+        adId: options.adId,
+        adSize,
+        position,
+        margin,
+        isTesting: IS_TESTING,
+      });
+      bannerCreated = true;
+      activeBannerAdId = options.adId;
+      activeBannerAdSize = adSize;
+    } catch (error) {
+      bannerCreated = false;
+      bannerLoaded = false;
+      activeBannerAdId = null;
+      activeBannerAdSize = null;
+      currentBannerKey = null;
+      setBannerCssOffset(0);
+      console.error('[AdMob][Banner][onAdFailedToLoad] showBanner exception:', {
+        adId: options.adId,
+        error,
+      });
+      scheduleBannerRetry();
+    }
+  });
 }
 
-export async function hideNativeBanner(): Promise<void> {
+export function hideNativeBanner(): Promise<void> {
   clearBannerRetryTimer();
   lastBannerOptions = null;
   bannerRetryCount = 0;
 
-  if (!Capacitor.isNativePlatform() || !bannerVisible) {
+  if (!Capacitor.isNativePlatform()) {
     currentBannerKey = null;
+    activeBannerAdId = null;
+    activeBannerAdSize = null;
+    bannerCreated = false;
+    bannerLoaded = false;
     setBannerCssOffset(0);
-    return;
+    return Promise.resolve();
   }
 
-  try {
-    await AdMob.hideBanner();
-    bannerVisible = false;
+  return enqueueBannerOp(async () => {
+    // Use removeBanner() instead of hideBanner() so BannerExecutor never gets stuck
+    // with mAdViewLayout Visibility=GONE on subsequent showBanner() calls.
+    if (bannerCreated) {
+      await AdMob.removeBanner().catch(() => {});
+    }
+    bannerCreated = false;
+    bannerLoaded = false;
+    activeBannerAdId = null;
+    activeBannerAdSize = null;
     currentBannerKey = null;
     setBannerCssOffset(0);
-  } catch {
-    bannerVisible = false;
-    currentBannerKey = null;
-    setBannerCssOffset(0);
-  }
+  });
 }
 
-export async function createSamuderaNativeFeed(isDark: boolean): Promise<NativeAdFeed | null> {
+export function isBannerLoaded(): boolean {
+  return bannerLoaded;
+}
+
+function measureNativeFeedVisibleArea(): { x: number; y: number; width: number; height: number } | undefined {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return undefined;
+  }
+  const headerRect = document.querySelector('header')?.getBoundingClientRect();
+  const topReserved = headerRect ? Math.max(0, Math.ceil(headerRect.bottom)) : 144;
+
+  const navRect = document.querySelector('nav[aria-label="Navigasi Utama"]')?.getBoundingClientRect();
+  const navTop = navRect && navRect.top > window.innerHeight / 2 ? navRect.top : window.innerHeight;
+  const bannerTop =
+    currentBannerOffsetPx > 0
+      ? window.innerHeight - (navRect ? 68 : 0) - currentBannerOffsetPx
+      : window.innerHeight;
+  const bottomLimit = Math.min(navTop, bannerTop);
+
+  const height = Math.max(0, Math.floor(bottomLimit - topReserved));
+  return {
+    x: 0,
+    y: topReserved,
+    width: window.innerWidth,
+    height,
+  };
+}
+
+export function createSamuderaNativeFeed(isDark: boolean): Promise<NativeAdFeed | null> {
   if (!Capacitor.isNativePlatform()) {
-    return null;
+    return Promise.resolve(null);
   }
 
-  const ready = await initAdMob();
-  if (!ready) {
-    return null;
-  }
+  const task = nativeFeedQueue.then(async () => {
+    const ready = await initAdMob();
+    if (!ready) {
+      return null;
+    }
 
-  try {
-    const feed = await NativeAdFeed.create({
-      feedId: 'samudera-home-feed',
-      adId: ADMOB_CONFIG.units.nativeFeedUtama.unitId,
-      template: NativeAdTemplate.Medium,
-      androidScrollSnapshot: true,
-      isTesting: IS_TESTING,
-      visibleArea: () => {
-        if (typeof window === 'undefined') return undefined;
-        const topReserved = 96;
-        const bottomReserved = 68 + currentBannerOffsetPx;
-        const height = Math.max(0, window.innerHeight - topReserved - bottomReserved);
-        return {
-          x: 0,
-          y: topReserved,
-          width: window.innerWidth,
-          height,
-        };
-      },
-      style: isDark
-        ? {
-            backgroundColor: '#0F2138',
-            borderColor: '#233B59',
-            borderWidth: 1,
-            cornerRadius: 16,
-            headlineColor: '#F1F5F9',
-            headlineFontSize: 16,
-            bodyColor: '#CBD5E1',
-            bodyFontSize: 13,
-            callToActionBackgroundColor: '#00A896',
-            callToActionTextColor: '#FFFFFF',
-            callToActionFontSize: 13,
-          }
-        : {
-            backgroundColor: '#FFFFFF',
-            borderColor: '#E2E8F0',
-            borderWidth: 1,
-            cornerRadius: 16,
-            headlineColor: '#0F172A',
-            headlineFontSize: 16,
-            bodyColor: '#475569',
-            bodyFontSize: 13,
-            callToActionBackgroundColor: '#003366',
-            callToActionTextColor: '#FFFFFF',
-            callToActionFontSize: 13,
-          },
-    });
-
-    await feed.addListener(NativeAdPluginEvents.FailedToLoad, (event: NativeAdErrorEvent) => {
-      console.error('[AdMob][NativeFeed][onAdFailedToLoad]', {
-        slotKey: event?.slotKey,
+    try {
+      const feed = await NativeAdFeed.create({
+        feedId: 'samudera-home-feed',
         adId: ADMOB_CONFIG.units.nativeFeedUtama.unitId,
-        code: event?.code,
-        message: event?.message,
+        template: NativeAdTemplate.Medium,
+        isTesting: IS_TESTING,
+        visibleArea: measureNativeFeedVisibleArea,
+        style: isDark
+          ? {
+              backgroundColor: '#0F2138',
+              borderColor: '#233B59',
+              borderWidth: 1,
+              cornerRadius: 16,
+              headlineColor: '#F1F5F9',
+              headlineFontSize: 16,
+              bodyColor: '#CBD5E1',
+              bodyFontSize: 13,
+              callToActionBackgroundColor: '#00A896',
+              callToActionTextColor: '#FFFFFF',
+              callToActionFontSize: 13,
+            }
+          : {
+              backgroundColor: '#FFFFFF',
+              borderColor: '#E2E8F0',
+              borderWidth: 1,
+              cornerRadius: 16,
+              headlineColor: '#0F172A',
+              headlineFontSize: 16,
+              bodyColor: '#475569',
+              bodyFontSize: 13,
+              callToActionBackgroundColor: '#003366',
+              callToActionTextColor: '#FFFFFF',
+              callToActionFontSize: 13,
+            },
       });
-    });
 
-    await feed.addListener(NativeAdPluginEvents.Loaded, (event) => {
-      console.info('[AdMob][NativeFeed] onAdLoaded:', event?.slotKey);
-    });
+      await feed.addListener(NativeAdPluginEvents.FailedToLoad, (event: NativeAdErrorEvent) => {
+        console.error('[AdMob][NativeFeed][onAdFailedToLoad]', {
+          slotKey: event?.slotKey,
+          adId: ADMOB_CONFIG.units.nativeFeedUtama.unitId,
+          code: event?.code,
+          message: event?.message,
+          isTesting: IS_TESTING,
+        });
+      });
 
-    return feed;
-  } catch (error) {
-    console.error('[AdMob][NativeFeed][onAdFailedToLoad] create() exception:', error);
-    return null;
+      await feed.addListener(NativeAdPluginEvents.Loaded, (event) => {
+        console.info('[AdMob][NativeFeed] onAdLoaded:', event?.slotKey);
+      });
+
+      await feed.addListener(NativeAdPluginEvents.AdImpression, (event) => {
+        console.info('[AdMob][NativeFeed] onAdImpression:', event?.slotKey);
+      });
+
+      return feed;
+    } catch (error) {
+      console.error('[AdMob][NativeFeed][onAdFailedToLoad] create() exception:', error);
+      return null;
+    }
+  });
+
+  nativeFeedQueue = task.then(() => undefined, () => undefined);
+  return task;
+}
+
+export function destroySamuderaNativeFeed(feed: NativeAdFeed | null): Promise<void> {
+  if (!feed) {
+    return Promise.resolve();
   }
+  const task = nativeFeedQueue.then(async () => {
+    await feed.destroy().catch(() => {});
+  });
+  nativeFeedQueue = task.then(() => undefined, () => undefined);
+  return task;
 }
 
 export async function prepareAndShowInterstitial(adId?: string): Promise<boolean> {

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { NativeAdPluginEvents, type NativeAdFeed } from '@capacitor-community/admob';
 import { ADMOB_CONFIG, AdMobSlotKey } from '../config/admobConfig';
-import { createSamuderaNativeFeed, initAdMob } from '../services/admobService';
+import {
+  createSamuderaNativeFeed,
+  destroySamuderaNativeFeed,
+  initAdMob,
+} from '../services/admobService';
 
 declare global {
   interface Window {
@@ -19,6 +23,9 @@ interface AdMobSlotProps {
   darkStyle?: boolean;
   className?: string;
 }
+
+const MAX_NATIVE_RETRIES = 1;
+const NATIVE_RETRY_DELAY_MS = 5000;
 
 export function AdMobSlot({
   slotKey,
@@ -69,14 +76,14 @@ export function AdMobSlot({
     }
 
     let cancelled = false;
+    let retryCount = 0;
+    let retryTimer: number | null = null;
     const isDarkTheme = document.documentElement.classList.contains('dark') || darkStyle;
 
     void (async () => {
       const feed = await createSamuderaNativeFeed(isDarkTheme);
       if (cancelled) {
-        if (feed) {
-          await feed.destroy().catch(() => {});
-        }
+        await destroySamuderaNativeFeed(feed);
         return;
       }
       if (!feed) {
@@ -87,19 +94,37 @@ export function AdMobSlot({
       feedRef.current = feed;
       await feed.addListener(NativeAdPluginEvents.Loaded, (event) => {
         if (!cancelled && event.slotKey === unit.name) {
+          retryCount = 0;
           setNativeFailed(false);
         }
       });
       await feed.addListener(NativeAdPluginEvents.FailedToLoad, (event) => {
-        if (!cancelled && event.slotKey === unit.name) {
-          setNativeFailed(true);
+        if (cancelled || event.slotKey !== unit.name) {
+          return;
         }
+        if (retryCount < MAX_NATIVE_RETRIES && typeof navigator !== 'undefined' && navigator.onLine) {
+          retryCount += 1;
+          retryTimer = window.setTimeout(() => {
+            if (!cancelled && feedRef.current) {
+              void feedRef.current.reload(unit.name).catch(() => {
+                if (!cancelled) {
+                  setNativeFailed(true);
+                }
+              });
+            }
+          }, NATIVE_RETRY_DELAY_MS);
+          return;
+        }
+        setNativeFailed(true);
       });
       feed.attach(unit.name, containerEl);
     })();
 
     return () => {
       cancelled = true;
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
       const activeFeed = feedRef.current;
       feedRef.current = null;
       if (activeFeed) {
@@ -108,12 +133,17 @@ export function AdMobSlot({
         } catch {
           // ignore detach errors on unmount
         }
-        void activeFeed.destroy().catch(() => {});
+        void destroySamuderaNativeFeed(activeFeed);
       }
     };
   }, [darkStyle, isNative, isNativePlatform, isOnline, unit.name]);
 
   if (!isOnline) {
+    return null;
+  }
+
+  // In native Android APK, header/front/footer banners are rendered by the native AdMob SDK overlay.
+  if (isNativePlatform && !isNative) {
     return null;
   }
 
@@ -143,12 +173,6 @@ export function AdMobSlot({
     );
   }
 
-  // On native Android, banner units render natively via AdMob.showBanner() in App.tsx.
-  // Avoid displaying redundant empty static banner placeholders inline in the scroll feed.
-  if (isNativePlatform && !isNative) {
-    return null;
-  }
-
   if (isNative && isNativePlatform) {
     if (nativeFailed) {
       return null;
@@ -160,11 +184,11 @@ export function AdMobSlot({
         data-admob-slot-name={unit.name}
         data-admob-unit-id={unit.unitId}
         data-admob-format={unit.format}
-        className={`w-full rounded-2xl overflow-hidden ${className}`}
+        className={`w-full h-[320px] min-h-[320px] rounded-2xl ${className}`}
       >
         <div
           ref={nativeContainerRef}
-          className="w-full h-[320px] rounded-2xl bg-white dark:bg-[#0F2138]"
+          className="w-full h-[320px] min-h-[320px] rounded-2xl bg-white dark:bg-[#0F2138]"
         />
       </aside>
     );
