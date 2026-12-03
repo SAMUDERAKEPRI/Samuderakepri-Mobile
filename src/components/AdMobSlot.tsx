@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { type NativeAdFeed } from '@capacitor-community/admob';
+import { NativeAdPluginEvents, type NativeAdFeed } from '@capacitor-community/admob';
 import { ADMOB_CONFIG, AdMobSlotKey } from '../config/admobConfig';
 import { createSamuderaNativeFeed, initAdMob } from '../services/admobService';
 
@@ -30,14 +30,15 @@ export function AdMobSlot({
   const unit = ADMOB_CONFIG.units[slotKey];
   const isHeader = variant === 'header';
   const isNative = unit.format === 'native';
+  const isNativePlatform = Capacitor.isNativePlatform();
   const nativeContainerRef = useRef<HTMLDivElement | null>(null);
   const feedRef = useRef<NativeAdFeed | null>(null);
+  const [nativeFailed, setNativeFailed] = useState(false);
 
   useEffect(() => {
     if (!isOnline) return;
 
-    const isCapacitorNative = Capacitor.isNativePlatform();
-    if (isCapacitorNative) {
+    if (isNativePlatform) {
       void initAdMob();
     }
 
@@ -54,13 +55,14 @@ export function AdMobSlot({
     } catch {
       // Safe no-op in browser preview when custom native bridge is absent
     }
-  }, [isHeader, isOnline, unit.format, unit.name, unit.unitId]);
+  }, [isHeader, isNativePlatform, isOnline, unit.format, unit.name, unit.unitId]);
 
   useEffect(() => {
-    if (!isOnline || !isNative || !Capacitor.isNativePlatform()) {
+    if (!isOnline || !isNative || !isNativePlatform) {
       return;
     }
 
+    setNativeFailed(false);
     const containerEl = nativeContainerRef.current;
     if (!containerEl) {
       return;
@@ -77,10 +79,23 @@ export function AdMobSlot({
         }
         return;
       }
-      if (feed) {
-        feedRef.current = feed;
-        feed.attach(unit.name, containerEl);
+      if (!feed) {
+        setNativeFailed(true);
+        return;
       }
+
+      feedRef.current = feed;
+      await feed.addListener(NativeAdPluginEvents.Loaded, (event) => {
+        if (!cancelled && event.slotKey === unit.name) {
+          setNativeFailed(false);
+        }
+      });
+      await feed.addListener(NativeAdPluginEvents.FailedToLoad, (event) => {
+        if (!cancelled && event.slotKey === unit.name) {
+          setNativeFailed(true);
+        }
+      });
+      feed.attach(unit.name, containerEl);
     })();
 
     return () => {
@@ -96,7 +111,7 @@ export function AdMobSlot({
         void activeFeed.destroy().catch(() => {});
       }
     };
-  }, [darkStyle, isNative, isOnline, unit.name]);
+  }, [darkStyle, isNative, isNativePlatform, isOnline, unit.name]);
 
   if (!isOnline) {
     return null;
@@ -128,7 +143,16 @@ export function AdMobSlot({
     );
   }
 
-  if (isNative && Capacitor.isNativePlatform()) {
+  // On native Android, banner units render natively via AdMob.showBanner() in App.tsx.
+  // Avoid displaying redundant empty static banner placeholders inline in the scroll feed.
+  if (isNativePlatform && !isNative) {
+    return null;
+  }
+
+  if (isNative && isNativePlatform) {
+    if (nativeFailed) {
+      return null;
+    }
     return (
       <aside
         aria-label="Ruang Iklan Native Samudera Kepri"
@@ -136,11 +160,11 @@ export function AdMobSlot({
         data-admob-slot-name={unit.name}
         data-admob-unit-id={unit.unitId}
         data-admob-format={unit.format}
-        className={`w-full ${className}`}
+        className={`w-full rounded-2xl overflow-hidden ${className}`}
       >
         <div
           ref={nativeContainerRef}
-          className="w-full h-[300px] rounded-2xl border border-slate-200/90 dark:border-[#233B59] bg-white dark:bg-[#0F2138] overflow-hidden shadow-xs"
+          className="w-full h-[320px] rounded-2xl bg-white dark:bg-[#0F2138]"
         />
       </aside>
     );

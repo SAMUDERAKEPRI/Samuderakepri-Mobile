@@ -89,13 +89,13 @@ function normalizeCategory(raw: string): string {
   ) {
     return 'Hukum & Kriminal';
   }
-  if (lower.includes('pendidikan') || lower.includes('generasi') || lower.includes('beasiswa')) {
+  if (lower.includes('pendidikan') || lower.includes('sekolah') || lower.includes('kampus') || lower.includes('pelajar') || lower.includes('mahasiswa') || lower.includes('guru') || lower.includes('beasiswa')) {
     return 'Pendidikan';
   }
-  if (lower.includes('maritim') || lower.includes('kelautan') || lower.includes('nelayan')) {
+  if (lower.includes('maritim') || lower.includes('kelautan') || lower.includes('nelayan') || lower.includes('pelaut') || lower.includes('kapal') || lower.includes('pelabuhan') || lower.includes('transportasi')) {
     return 'Maritim';
   }
-  if (lower.includes('sosial') || lower.includes('masyarakat')) {
+  if (lower.includes('sosial') || lower.includes('masyarakat') || lower.includes('budaya')) {
     return 'Sosial & Masyarakat';
   }
   return 'Kabar Terkini';
@@ -107,7 +107,7 @@ function resolveBestCategory(rawCategories: string[], fallbackText: string): str
   if (combined.includes('politik') || combined.includes('pemerintah') || combined.includes('nasional')) {
     return 'Politik & Pemerintahan';
   }
-  if (combined.includes('ekonomi') || combined.includes('bisnis') || combined.includes('umkm')) {
+  if (combined.includes('ekonomi') || combined.includes('bisnis') || combined.includes('umkm') || combined.includes('investasi') || combined.includes('saham')) {
     return 'Ekonomi & Bisnis';
   }
   if (
@@ -125,14 +125,45 @@ function resolveBestCategory(rawCategories: string[], fallbackText: string): str
     combined.includes('maritim') ||
     combined.includes('kelautan') ||
     combined.includes('nelayan') ||
-    combined.includes('pelayaran')
+    combined.includes('pelayaran') ||
+    combined.includes('transportasi')
   ) {
     return 'Maritim';
   }
-  if (combined.includes('sosial') || combined.includes('masyarakat') || combined.includes('desa')) {
+  if (combined.includes('sosial') || combined.includes('masyarakat') || combined.includes('desa') || combined.includes('sejarah') || combined.includes('budaya')) {
     return 'Sosial & Masyarakat';
   }
   return normalizeCategory(fallbackText);
+}
+
+function collectArticleCategories(
+  wpCategories: string[],
+  primaryCategory: string,
+  forcedCategory?: string,
+): string[] {
+  const set = new Set<string>([primaryCategory]);
+  if (forcedCategory) set.add(forcedCategory);
+  for (const raw of wpCategories) {
+    const lower = raw.toLowerCase();
+    if (lower.includes('investigasi') || lower.includes('gelar fakta')) set.add('Investigasi');
+    if (lower.includes('politik') || lower.includes('pemerintah') || lower.includes('nasional')) {
+      set.add('Politik & Pemerintahan');
+    }
+    if (lower.includes('ekonomi') || lower.includes('bisnis') || lower.includes('investasi') || lower.includes('saham')) {
+      set.add('Ekonomi & Bisnis');
+    }
+    if (lower.includes('hukum') || lower.includes('kriminal')) set.add('Hukum & Kriminal');
+    if (lower.includes('pendidikan') || lower.includes('sekolah') || lower.includes('kampus')) {
+      set.add('Pendidikan');
+    }
+    if (lower.includes('maritim') || lower.includes('kelautan') || lower.includes('transportasi')) {
+      set.add('Maritim');
+    }
+    if (lower.includes('sosial') || lower.includes('masyarakat') || lower.includes('budaya') || lower.includes('lingkungan')) {
+      set.add('Sosial & Masyarakat');
+    }
+  }
+  return Array.from(set);
 }
 
 function matchRegionToken(lower: string): string | null {
@@ -194,29 +225,33 @@ async function ensureWpCategoriesLoaded(): Promise<Record<string, number>> {
   }
 }
 
-function findMatchingWpCategoryId(categoryName: string, map: Record<string, number>): number | null {
+function findMatchingWpCategoryIds(categoryName: string, map: Record<string, number>): number[] {
   const keywordsMap: Record<string, string[]> = {
     Investigasi: ['investigasi', 'gelar-fakta', 'gelar fakta'],
     'Politik & Pemerintahan': ['politik-pemerintahan', 'politik', 'pemerintahan', 'nasional'],
-    'Ekonomi & Bisnis': ['ekonomi-bisnis', 'ekonomi', 'bisnis'],
+    'Ekonomi & Bisnis': ['ekonomi-maritim', 'investasi-saham', 'ekonomi-bisnis', 'ekonomi', 'bisnis'],
     'Hukum & Kriminal': ['hukum-kriminal', 'hukum', 'kriminal'],
-    Pendidikan: ['pendidikan', 'edukasi'],
-    'Sosial & Masyarakat': ['sosial-masyarakat', 'sosial', 'masyarakat', 'daerah'],
-    Maritim: ['maritim', 'kelautan', 'perikanan'],
+    Pendidikan: ['pendidikan', 'kegiatan-sekolah', 'edukasi'],
+    'Sosial & Masyarakat': ['lingkungan-dan-sosial', 'sejarah-budaya', 'sosial-masyarakat', 'sosial'],
+    Maritim: ['ekonomi-maritim', 'transportasi', 'maritim', 'kelautan', 'perikanan'],
   };
   const keywords = keywordsMap[categoryName] ?? [];
+  const ids = new Set<number>();
   for (const kw of keywords) {
-    if (map[kw] !== undefined) return map[kw];
-    const match = Object.entries(map).find(([k]) => k.includes(kw));
-    if (match) return match[1];
+    if (map[kw] !== undefined) ids.add(map[kw]);
+    for (const [key, id] of Object.entries(map)) {
+      if (key.includes(kw)) {
+        ids.add(id);
+      }
+    }
   }
-  return null;
+  return Array.from(ids);
 }
 
-async function fetchFromWordPressApi(perPage: number, categoryId: number | null, forcedCategory?: string) {
+async function fetchFromWordPressApi(perPage: number, categoryIds: number[] | null, forcedCategory?: string) {
   let url = `${WP_BASE}/wp-json/wp/v2/posts?_embed&per_page=${perPage}`;
-  if (categoryId !== null) {
-    url += `&categories=${categoryId}`;
+  if (categoryIds && categoryIds.length > 0) {
+    url += `&categories=${categoryIds.join(',')}`;
   }
 
   const res = await fetch(url, {
@@ -268,6 +303,7 @@ async function fetchFromWordPressApi(perPage: number, categoryId: number | null,
       }
 
       const normalizedCategory = forcedCategory || resolveBestCategory(wpCategories, `${title} ${excerpt}`);
+      const categories = collectArticleCategories(wpCategories, normalizedCategory, forcedCategory);
       const isInvestigative =
         wpCategories.some(
           (c) =>
@@ -288,6 +324,7 @@ async function fetchFromWordPressApi(perPage: number, categoryId: number | null,
         excerpt: excerpt || content.slice(0, 150),
         content,
         category: normalizedCategory,
+        categories,
         region: detectKepriRegion(title, content, wpCategories),
         imageUrl,
         articleUrl: link,
@@ -295,7 +332,7 @@ async function fetchFromWordPressApi(perPage: number, categoryId: number | null,
         publishedLabel: formatRelativeLabel(timestamp),
         publishedTimestamp: timestamp,
         readTimeMinutes,
-        isHero: categoryId === null && index === 0,
+        isHero: (!categoryIds || categoryIds.length === 0) && index === 0,
         isInvestigative,
         isExclusive: false,
         isBookmarked: false,
@@ -396,10 +433,11 @@ async function startServer() {
       }
 
       const categoryMap = await ensureWpCategoriesLoaded();
-      const matchedId = findMatchingWpCategoryId(category, categoryMap);
-      const articles = matchedId
-        ? await fetchFromWordPressApi(20, matchedId, category)
-        : await fetchFromWordPressApi(30, null);
+      const matchedIds = findMatchingWpCategoryIds(category, categoryMap);
+      const articles =
+        matchedIds.length > 0
+          ? await fetchFromWordPressApi(25, matchedIds, category)
+          : await fetchFromWordPressApi(30, null);
       return res.json({ source: 'wordpress', articles });
     } catch (error) {
       return res.status(502).json({

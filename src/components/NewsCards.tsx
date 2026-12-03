@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { ArrowUp, Bookmark, Clock, Lock, Waves, WifiOff } from 'lucide-react';
 import { Article } from '../types/news';
 
@@ -20,8 +21,9 @@ export function EditorialImage({
   }, [src]);
 
   const canProxy =
-    src.startsWith('https://www.samuderakepri.co.id/') ||
-    src.startsWith('https://samuderakepri.co.id/');
+    !Capacitor.isNativePlatform() &&
+    (src.startsWith('https://www.samuderakepri.co.id/') ||
+      src.startsWith('https://samuderakepri.co.id/'));
 
   const effectiveSrc =
     stage === 0 ? src : stage === 1 && canProxy ? `/api/media?url=${encodeURIComponent(src)}` : '';

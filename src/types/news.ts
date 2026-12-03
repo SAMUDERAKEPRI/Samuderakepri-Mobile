@@ -6,6 +6,7 @@ export interface Article {
   excerpt: string;
   content: string;
   category: string;
+  categories?: string[];
   region: string;
   imageUrl: string;
   articleUrl: string;

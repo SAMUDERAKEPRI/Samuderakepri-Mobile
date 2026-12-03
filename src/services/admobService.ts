@@ -17,14 +17,53 @@ import {
 import { ADMOB_CONFIG } from '../config/admobConfig';
 
 const IS_TESTING = import.meta.env.VITE_ADMOB_TESTING === 'true';
+const MAX_BANNER_RETRIES = 2;
+const BANNER_RETRY_DELAY_MS = 4000;
+const UMP_TIMEOUT_MS = 2500;
+
+export interface BannerSyncOptions {
+  adId: string;
+  position?: BannerAdPosition;
+  marginDp?: number;
+  adSize?: BannerAdSize;
+}
 
 let initPromise: Promise<boolean> | null = null;
 let listenersRegistered = false;
 let currentBannerKey: string | null = null;
 let bannerVisible = false;
 let currentBannerOffsetPx = 0;
+let bannerRetryCount = 0;
+let bannerRetryTimer: number | null = null;
+let lastBannerOptions: BannerSyncOptions | null = null;
 
 const bannerListeners: PluginListenerHandle[] = [];
+
+function clearBannerRetryTimer(): void {
+  if (bannerRetryTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(bannerRetryTimer);
+    bannerRetryTimer = null;
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = globalThis.setTimeout(() => {
+      reject(new Error(`${label} timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        globalThis.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        globalThis.clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 function setBannerCssOffset(heightDp: number): void {
   const safeHeight = Number.isFinite(heightDp) && heightDp > 0 ? Math.round(heightDp) : 0;
@@ -38,6 +77,33 @@ export function getCurrentBannerOffsetPx(): number {
   return currentBannerOffsetPx;
 }
 
+function scheduleBannerRetry(): void {
+  if (typeof window === 'undefined' || !lastBannerOptions) {
+    return;
+  }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
+  if (bannerRetryCount >= MAX_BANNER_RETRIES) {
+    return;
+  }
+
+  clearBannerRetryTimer();
+  const optionsSnapshot = { ...lastBannerOptions };
+  bannerRetryCount += 1;
+
+  bannerRetryTimer = window.setTimeout(() => {
+    bannerRetryTimer = null;
+    if (
+      lastBannerOptions &&
+      lastBannerOptions.adId === optionsSnapshot.adId &&
+      lastBannerOptions.marginDp === optionsSnapshot.marginDp
+    ) {
+      void syncNativeBanner(optionsSnapshot);
+    }
+  }, BANNER_RETRY_DELAY_MS);
+}
+
 async function registerGlobalAdMobListeners(): Promise<void> {
   if (listenersRegistered || !Capacitor.isNativePlatform()) {
     return;
@@ -47,15 +113,22 @@ async function registerGlobalAdMobListeners(): Promise<void> {
   try {
     bannerListeners.push(
       await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
-        console.info('[AdMob][Banner] onAdLoaded');
+        bannerVisible = true;
+        bannerRetryCount = 0;
+        clearBannerRetryTimer();
+        console.info('[AdMob][Banner] onAdLoaded:', currentBannerKey);
       }),
       await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (error: AdMobError) => {
         console.error('[AdMob][Banner][onAdFailedToLoad]', {
           code: error?.code,
           message: error?.message,
           activeBanner: currentBannerKey,
+          retryCount: bannerRetryCount,
         });
+        bannerVisible = false;
+        currentBannerKey = null;
         setBannerCssOffset(0);
+        scheduleBannerRetry();
       }),
       await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info: AdMobBannerSize) => {
         setBannerCssOffset(info?.height ?? 0);
@@ -103,9 +176,13 @@ export async function initAdMob(): Promise<boolean> {
     try {
       await registerGlobalAdMobListeners();
 
-      // Request UMP consent status; do not block initialization if consent form is not configured
+      // Request UMP consent with a short timeout so AdMob.initialize() is never blocked
       try {
-        let consentInfo = await AdMob.requestConsentInfo();
+        let consentInfo = await withTimeout(
+          AdMob.requestConsentInfo(),
+          UMP_TIMEOUT_MS,
+          'UMP requestConsentInfo',
+        );
         if (
           consentInfo.isConsentFormAvailable &&
           consentInfo.status === AdmobConsentStatus.REQUIRED
@@ -139,18 +216,8 @@ export async function initAdMob(): Promise<boolean> {
   return initPromise;
 }
 
-export async function syncNativeBanner(options: {
-  adId: string;
-  position?: BannerAdPosition;
-  marginDp?: number;
-  adSize?: BannerAdSize;
-}): Promise<void> {
+export async function syncNativeBanner(options: BannerSyncOptions): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
-    return;
-  }
-
-  const ready = await initAdMob();
-  if (!ready) {
     return;
   }
 
@@ -158,6 +225,17 @@ export async function syncNativeBanner(options: {
   const margin = options.marginDp ?? 0;
   const adSize = options.adSize ?? BannerAdSize.ADAPTIVE_BANNER;
   const nextKey = `${options.adId}|${position}|${margin}|${adSize}`;
+
+  if (lastBannerOptions?.adId !== options.adId || lastBannerOptions?.marginDp !== options.marginDp) {
+    bannerRetryCount = 0;
+  }
+  lastBannerOptions = { ...options, position, marginDp: margin, adSize };
+  clearBannerRetryTimer();
+
+  const ready = await initAdMob();
+  if (!ready) {
+    return;
+  }
 
   if (bannerVisible && currentBannerKey === nextKey) {
     return;
@@ -176,16 +254,23 @@ export async function syncNativeBanner(options: {
     bannerVisible = true;
   } catch (error) {
     bannerVisible = false;
+    currentBannerKey = null;
     setBannerCssOffset(0);
     console.error('[AdMob][Banner][onAdFailedToLoad] showBanner exception:', {
       adId: options.adId,
       error,
     });
+    scheduleBannerRetry();
   }
 }
 
 export async function hideNativeBanner(): Promise<void> {
+  clearBannerRetryTimer();
+  lastBannerOptions = null;
+  bannerRetryCount = 0;
+
   if (!Capacitor.isNativePlatform() || !bannerVisible) {
+    currentBannerKey = null;
     setBannerCssOffset(0);
     return;
   }
@@ -196,6 +281,8 @@ export async function hideNativeBanner(): Promise<void> {
     currentBannerKey = null;
     setBannerCssOffset(0);
   } catch {
+    bannerVisible = false;
+    currentBannerKey = null;
     setBannerCssOffset(0);
   }
 }
@@ -219,7 +306,7 @@ export async function createSamuderaNativeFeed(isDark: boolean): Promise<NativeA
       isTesting: IS_TESTING,
       visibleArea: () => {
         if (typeof window === 'undefined') return undefined;
-        const topReserved = 104;
+        const topReserved = 96;
         const bottomReserved = 68 + currentBannerOffsetPx;
         const height = Math.max(0, window.innerHeight - topReserved - bottomReserved);
         return {

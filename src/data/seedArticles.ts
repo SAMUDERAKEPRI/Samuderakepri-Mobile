@@ -266,5 +266,89 @@ export function getInitialSeedArticles(): Article[] {
       isCachedOffline: true,
       cachedAt: now,
     },
+    {
+      id: 'wp-38443',
+      title:
+        'BSTC Tanjungpinang Buka Diklat Pelaut Angkatan 48, Hadirkan Fasilitas Praktik Lengkap dan Berstandar',
+      excerpt:
+        'Lembaga pendidikan kemaritiman Bintan Samudera Training Center (BSTC) Tanjungpinang membuka Diklat Pelaut Angkatan 48 dengan fasilitas praktik berstandar internasional.',
+      content: [
+        'TANJUNGPINANG, SAMUDERAKEPRI — Lembaga pendidikan kemaritiman Bintan Samudera Training Center (BSTC) Tanjungpinang kembali membuka Diklat Pelaut Angkatan 48 guna mencetak pelaut kepulauan yang kompeten dan bersertifikat.',
+        'Fasilitas praktik keselamatan pelayaran dan navigasi maritim disiapkan untuk memenuhi kebutuhan tenaga pelaut di wilayah Kepulauan Riau serta perairan nasional.',
+      ].join('\n\n'),
+      category: 'Maritim',
+      categories: ['Maritim', 'Ekonomi & Bisnis', 'Pendidikan'],
+      region: 'Tanjungpinang',
+      imageUrl:
+        'https://www.samuderakepri.co.id/wp-content/uploads/2026/09/Gedung-dan-fasilitas-pelatihan-Bintan-Samudera-Training-Center-BSTC-Tanjungpinang-1.webp',
+      articleUrl:
+        'https://www.samuderakepri.co.id/bstc-tanjungpinang-buka-diklat-pelaut-angkatan-48-hadirkan-fasilitas-praktik-lengkap-dan-berstandar/',
+      author: 'Redaksi Samudera Kepri',
+      publishedLabel: '16 Sep 2026',
+      publishedTimestamp: Date.UTC(2026, 8, 16, 7, 19, 29),
+      readTimeMinutes: 3,
+      isHero: false,
+      isInvestigative: false,
+      isExclusive: false,
+      isBookmarked: false,
+      isCachedOffline: true,
+      cachedAt: now,
+    },
+    {
+      id: 'wp-38260',
+      title:
+        'Dewi Sartika: Lomba Kemerdekaan SDN 007 Muntai Sarana Pelajar Terapkan Nilai Perjuangan',
+      excerpt:
+        'SD Negeri 007 Muntai, Kabupaten Kepulauan Anambas, menggelar kegiatan pelajar dalam rangka memperingati HUT ke-81 Republik Indonesia untuk menumbuhkan karakter kebangsaan.',
+      content: [
+        'ANAMBAS, SAMUDERAKEPRI — Dalam rangka menyemarakkan Hari Ulang Tahun ke-81 Kemerdekaan Republik Indonesia, SD Negeri 007 Muntai, Kepulauan Anambas, melibatkan para guru dan siswa dalam rangkaian lomba edukatif.',
+        'Kegiatan sekolah ini diarahkan untuk melatih sportivitas, kerja sama, serta penerapan nilai-nilai perjuangan sejak bangku sekolah dasar.',
+      ].join('\n\n'),
+      category: 'Pendidikan',
+      categories: ['Pendidikan'],
+      region: 'Anambas',
+      imageUrl:
+        'https://www.samuderakepri.co.id/wp-content/uploads/2026/08/Kemeriahan-guru-dan-siswa-SD-Negeri-007-Muntai-Anambas-dalam-peringatan-HUT-ke-81-RI.webp',
+      articleUrl:
+        'https://www.samuderakepri.co.id/dewi-sartika-lomba-kemerdekaan-sdn-007-muntai-sarana-pelajar-terapkan-nilai-perjuangan/',
+      author: 'Redaksi Samudera Kepri',
+      publishedLabel: '24 Agu 2026',
+      publishedTimestamp: Date.UTC(2026, 7, 24, 8, 51, 16),
+      readTimeMinutes: 3,
+      isHero: false,
+      isInvestigative: false,
+      isExclusive: false,
+      isBookmarked: false,
+      isCachedOffline: true,
+      cachedAt: now,
+    },
+    {
+      id: 'wp-37656',
+      title:
+        'Wujudkan Mimpi Anak Pulau Kuliah di Kampus Top, Pemko Batam Salurkan Beasiswa Prioritas',
+      excerpt:
+        'Pemerintah Kota Batam menyalurkan program beasiswa prioritas perguruan tinggi bagi pelajar berprestasi dan anak pulau di wilayah hinterland.',
+      content: [
+        'BATAM, SAMUDERAKEPRI — Pemerintah Kota Batam menyalurkan program beasiswa pendidikan tinggi prioritas bagi pelajar berprestasi dan anak pulau agar dapat melanjutkan kuliah ke perguruan tinggi unggulan.',
+        'Program dukungan biaya pendidikan ini diharapkan memperluas akses pendidikan tinggi merata bagi generasi muda Kepulauan Riau.',
+      ].join('\n\n'),
+      category: 'Pendidikan',
+      categories: ['Pendidikan'],
+      region: 'Batam',
+      imageUrl:
+        'https://www.samuderakepri.co.id/wp-content/uploads/2026/08/Wali-Kota-Batam-Amsakar-Achmad-bersama-Wakil-Wali-Kota-Li-Claudia-Chandra-saat-sosialisasi-beasiswa-perguruan-tinggi.webp',
+      articleUrl:
+        'https://www.samuderakepri.co.id/wujudkan-mimpi-anak-pulau-kuliah-di-kampus-top-pemko-batam-salurkan-beasiswa-prioritas/',
+      author: 'Redaksi Samudera Kepri',
+      publishedLabel: '7 Agu 2026',
+      publishedTimestamp: Date.UTC(2026, 7, 7, 13, 46, 4),
+      readTimeMinutes: 3,
+      isHero: false,
+      isInvestigative: false,
+      isExclusive: false,
+      isBookmarked: false,
+      isCachedOffline: true,
+      cachedAt: now,
+    },
   ];
 }

@@ -23,6 +23,10 @@ import {
   sanitizeFirestoreId,
 } from '../firebase';
 import {
+  fetchDirectMaritimeWeather,
+  fetchDirectWordPressArticles,
+} from '../services/newsService';
+import {
   Article,
   MaritimeWeatherInfo,
   NEWS_CATEGORIES,
@@ -364,10 +368,13 @@ export function useSamuderaStore() {
       if (res.ok && ct.includes('application/json')) {
         const data = (await res.json()) as MaritimeWeatherInfo;
         setMaritimeWeather(data);
+        return;
       }
     } catch {
-      // keep default/previous
+      // fallback to direct BMKG client fetch below
     }
+    const directWeather = await fetchDirectMaritimeWeather();
+    setMaritimeWeather(directWeather);
   }, []);
 
   const mergeSyncedArticles = useCallback((remoteArticles: Article[], resetNonBookmarked = false) => {
@@ -387,8 +394,17 @@ export function useSamuderaStore() {
       }
 
       for (const remote of remoteArticles) {
+        const prevItem = existingMap.get(remote.id);
+        const mergedCategories = Array.from(
+          new Set([
+            ...(prevItem?.categories ?? (prevItem ? [prevItem.category] : [])),
+            ...(remote.categories ?? [remote.category]),
+          ]),
+        );
         existingMap.set(remote.id, {
           ...remote,
+          isHero: remote.isHero || Boolean(prevItem?.isHero),
+          categories: mergedCategories,
           isBookmarked: bookmarkedIds.has(remote.id) || bookmarkedIds.has(sanitizeFirestoreId(remote.id)),
         });
       }
@@ -397,6 +413,29 @@ export function useSamuderaStore() {
         (a, b) => b.publishedTimestamp - a.publishedTimestamp,
       );
     });
+  }, []);
+
+  const fetchCategoryNewsArticles = useCallback(async (category: string): Promise<Article[]> => {
+    let fetched: Article[] = [];
+    try {
+      const params =
+        category && category !== 'Beranda' && category !== 'Kabar Terkini'
+          ? `?category=${encodeURIComponent(category)}`
+          : '';
+      const res = await fetch(`/api/news${params}`);
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = (await res.json()) as { articles?: Article[] };
+        fetched = data.articles ?? [];
+      }
+    } catch {
+      // fallback to direct WordPress REST API below
+    }
+
+    if (fetched.length === 0) {
+      fetched = await fetchDirectWordPressArticles(category);
+    }
+    return fetched;
   }, []);
 
   const refreshNews = useCallback(
@@ -414,20 +453,35 @@ export function useSamuderaStore() {
 
       setIsRefreshing(true);
       try {
-        const params =
-          targetCategory && targetCategory !== 'Beranda' && targetCategory !== 'Kabar Terkini'
-            ? `?category=${encodeURIComponent(targetCategory)}`
-            : '';
-        const res = await fetch(`/api/news${params}`);
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || !ct.includes('application/json')) {
-          throw new Error('Failed to fetch news');
-        }
-        const data = (await res.json()) as { articles?: Article[] };
-        const fetched = data.articles ?? [];
+        const fetched = await fetchCategoryNewsArticles(targetCategory);
+
         const isFullFeed =
           !targetCategory || targetCategory === 'Beranda' || targetCategory === 'Kabar Terkini';
         mergeSyncedArticles(fetched, isFullFeed);
+
+        if (isFullFeed) {
+          const backgroundCategories = [
+            'Maritim',
+            'Pendidikan',
+            'Sosial & Masyarakat',
+            'Ekonomi & Bisnis',
+            'Investigasi',
+          ];
+          void Promise.allSettled(
+            backgroundCategories.map((cat) => fetchCategoryNewsArticles(cat)),
+          ).then((results) => {
+            const combined: Article[] = [];
+            for (const result of results) {
+              if (result.status === 'fulfilled' && result.value.length > 0) {
+                combined.push(...result.value);
+              }
+            }
+            if (combined.length > 0) {
+              mergeSyncedArticles(combined, false);
+            }
+          });
+        }
+
         await fetchMaritimeWeather();
         if (!silent) {
           setStatusBannerMessage(
@@ -444,7 +498,7 @@ export function useSamuderaStore() {
         setIsRefreshing(false);
       }
     },
-    [articles.length, fetchMaritimeWeather, mergeSyncedArticles, selectedCategory],
+    [articles.length, fetchCategoryNewsArticles, fetchMaritimeWeather, mergeSyncedArticles, selectedCategory],
   );
 
   useEffect(() => {
@@ -636,9 +690,11 @@ export function useSamuderaStore() {
       const isAllFeed = selectedCategory === 'Beranda' || selectedCategory === 'Kabar Terkini';
 
       const matching = articles.filter((article) => {
+        const selectedLower = selectedCategory.toLowerCase();
         const matchesCategory =
           isAllFeed ||
-          article.category.toLowerCase() === selectedCategory.toLowerCase() ||
+          article.category.toLowerCase() === selectedLower ||
+          Boolean(article.categories?.some((c) => c.toLowerCase() === selectedLower)) ||
           (selectedCategory === 'Investigasi' && article.isInvestigative);
 
         const matchesSearch =

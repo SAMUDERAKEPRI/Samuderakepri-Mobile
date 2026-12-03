@@ -34,6 +34,7 @@ export function HomeScreen({
   selectedCategory,
   searchQuery,
   isSearchActive,
+  isRefreshing,
   isOnline,
   allArticlesCount,
   heroArticle,
@@ -62,7 +63,7 @@ export function HomeScreen({
       : selectedCategory.toUpperCase();
 
   const nativeFeedInsertIndex =
-    filteredArticles.length > 4 ? filteredArticles.length - 2 : filteredArticles.length - 1;
+    filteredArticles.length > 2 ? 1 : filteredArticles.length - 1;
 
   return (
     <div className="min-h-full pb-[calc(6rem+var(--admob-banner-offset,0px))]">
@@ -99,11 +100,17 @@ export function HomeScreen({
 
         {filteredArticles.length === 0 && !showFrontPageLayout ? (
           <div className="flex flex-col items-center justify-center text-center px-6 py-16">
-            <Newspaper className="w-14 h-14 text-[#00A896] opacity-70 mb-3" />
+            <Newspaper
+              className={`w-14 h-14 text-[#00A896] opacity-70 mb-3 ${
+                isRefreshing ? 'animate-pulse' : ''
+              }`}
+            />
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-              {searchQuery.trim()
-                ? `Tidak ditemukan berita dengan kata kunci "${searchQuery}".`
-                : `Belum ada berita pada kategori ${selectedCategory}.`}
+              {isRefreshing
+                ? `Memuat berita ${selectedCategory} dari Samudera Kepri...`
+                : searchQuery.trim()
+                  ? `Tidak ditemukan berita dengan kata kunci "${searchQuery}".`
+                  : `Belum ada berita pada kategori ${selectedCategory}.`}
             </p>
           </div>
         ) : (
