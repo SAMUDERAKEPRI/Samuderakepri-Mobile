@@ -1,4 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Samudera Kepri</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-9612998119666642~3855992597</string>
+    <string name="cd_logo_samudera">Logo Samudera Kepri</string>
+    <string name="cd_banner_official">Banner Resmi Aplikasi Samudera Kepri</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_search">Cari Berita</string>
+    <string name="cd_close_search">Tutup Pencarian</string>
+    <string name="cd_clear_search">Hapus pencarian</string>
+    <string name="cd_bookmark_save">Simpan artikel</string>
+    <string name="cd_bookmark_remove">Hapus dari tersimpan</string>
+    <string name="cd_share_article">Bagikan Berita</string>
+    <string name="cd_scroll_top">Kembali ke atas</string>
+    <string name="cd_refresh">Muat ulang</string>
+    <string name="cd_open_external">Buka di peramban</string>
+    <string name="cd_close_toast">Tutup notifikasi</string>
+    <string name="cd_verified_reader">Akses Eksklusif Terverifikasi</string>
+    <string name="nav_beranda">Beranda</string>
+    <string name="nav_gelar_fakta">Gelar Fakta</string>
+    <string name="nav_tersimpan">Tersimpan</string>
+    <string name="nav_profil">Profil</string>
+    <string name="search_placeholder">Cari berita Kepri, Gelar Fakta, hukum, maritim…</string>
+    <string name="label_ad_samudera">Iklan · Samudera Kepri</string>
+    <string name="label_whatsapp_send">Kirim via WhatsApp</string>
+    <string name="label_read_more">Baca Selengkapnya</string>
+    <string name="label_sync_now">Sinkronkan</string>
+    <string name="label_syncing">Menyinkronkan…</string>
+    <string name="label_clear_cache">Bersihkan Cache</string>
 </resources>

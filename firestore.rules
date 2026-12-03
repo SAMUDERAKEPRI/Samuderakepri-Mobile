@@ -69,7 +69,9 @@ service cloud.firestore {
         && data.notificationsEnabled is bool
         && data.hasGelarFaktaAccess is bool
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.createdAt <= request.time
+        && data.updatedAt is timestamp
+        && data.updatedAt <= request.time;
     }
 
     function isValidBookmark(data, userId, articleId) {
@@ -139,21 +141,19 @@ service cloud.firestore {
         && data.readTimeMinutes <= 120
         && data.isInvestigative is bool
         && data.isExclusive is bool
-        && data.savedAt is timestamp;
+        && data.savedAt is timestamp
+        && data.savedAt <= request.time;
     }
 
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
       allow create: if isOwner(userId)
-        && isValidUserProfile(incoming(), userId)
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && isValidUserProfile(incoming(), userId);
       allow update: if isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
         && (
           incoming().diff(existing()).affectedKeys().hasOnly([
             'displayName',
@@ -178,12 +178,10 @@ service cloud.firestore {
         allow get: if isOwner(userId)
           && isValidId(articleId)
           && exists(/databases/$(database)/documents/users/$(userId));
-        allow list: if isOwner(userId)
-          && resource.data.userId == request.auth.uid;
+        allow list: if isOwner(userId);
         allow create: if isOwner(userId)
           && isValidId(articleId)
           && isValidBookmark(incoming(), userId, articleId)
-          && incoming().savedAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId));
         allow update: if isOwner(userId)
           && isValidId(articleId)
