@@ -1,5 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { type NativeAdFeed } from '@capacitor-community/admob';
 import { ADMOB_CONFIG, AdMobSlotKey } from '../config/admobConfig';
+import { createSamuderaNativeFeed, initAdMob } from '../services/admobService';
 
 declare global {
   interface Window {
@@ -26,9 +29,18 @@ export function AdMobSlot({
 }: AdMobSlotProps) {
   const unit = ADMOB_CONFIG.units[slotKey];
   const isHeader = variant === 'header';
+  const isNative = unit.format === 'native';
+  const nativeContainerRef = useRef<HTMLDivElement | null>(null);
+  const feedRef = useRef<NativeAdFeed | null>(null);
 
   useEffect(() => {
     if (!isOnline) return;
+
+    const isCapacitorNative = Capacitor.isNativePlatform();
+    if (isCapacitorNative) {
+      void initAdMob();
+    }
+
     try {
       window.SamuderaAdMob?.onSlotMounted?.(
         JSON.stringify({
@@ -40,15 +52,55 @@ export function AdMobSlot({
         }),
       );
     } catch {
-      // Safe no-op in browser preview when native Android bridge is absent
+      // Safe no-op in browser preview when custom native bridge is absent
     }
   }, [isHeader, isOnline, unit.format, unit.name, unit.unitId]);
+
+  useEffect(() => {
+    if (!isOnline || !isNative || !Capacitor.isNativePlatform()) {
+      return;
+    }
+
+    const containerEl = nativeContainerRef.current;
+    if (!containerEl) {
+      return;
+    }
+
+    let cancelled = false;
+    const isDarkTheme = document.documentElement.classList.contains('dark') || darkStyle;
+
+    void (async () => {
+      const feed = await createSamuderaNativeFeed(isDarkTheme);
+      if (cancelled) {
+        if (feed) {
+          await feed.destroy().catch(() => {});
+        }
+        return;
+      }
+      if (feed) {
+        feedRef.current = feed;
+        feed.attach(unit.name, containerEl);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      const activeFeed = feedRef.current;
+      feedRef.current = null;
+      if (activeFeed) {
+        try {
+          activeFeed.detach(containerEl);
+        } catch {
+          // ignore detach errors on unmount
+        }
+        void activeFeed.destroy().catch(() => {});
+      }
+    };
+  }, [darkStyle, isNative, isOnline, unit.name]);
 
   if (!isOnline) {
     return null;
   }
-
-  const isNative = unit.format === 'native';
 
   if (isHeader) {
     const headerBoxClass = darkStyle
@@ -72,6 +124,24 @@ export function AdMobSlot({
             Iklan · Samudera Kepri
           </span>
         </div>
+      </aside>
+    );
+  }
+
+  if (isNative && Capacitor.isNativePlatform()) {
+    return (
+      <aside
+        aria-label="Ruang Iklan Native Samudera Kepri"
+        data-admob-app-id={ADMOB_CONFIG.appId}
+        data-admob-slot-name={unit.name}
+        data-admob-unit-id={unit.unitId}
+        data-admob-format={unit.format}
+        className={`w-full ${className}`}
+      >
+        <div
+          ref={nativeContainerRef}
+          className="w-full h-[300px] rounded-2xl border border-slate-200/90 dark:border-[#233B59] bg-white dark:bg-[#0F2138] overflow-hidden shadow-xs"
+        />
       </aside>
     );
   }

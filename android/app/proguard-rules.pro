@@ -14,5 +14,7 @@
 
 # Samudera Kepri release rules
 -keep class com.samuderakepri.** { *; }
+-keep class com.getcapacitor.community.admob.** { *; }
+-keep class com.google.android.gms.ads.** { *; }
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

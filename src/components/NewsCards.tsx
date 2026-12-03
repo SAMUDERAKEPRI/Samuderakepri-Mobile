@@ -204,7 +204,7 @@ export function ScrollToTopFab({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Kembali ke atas"
-      className="fixed bottom-20 right-4 min-[460px]:right-[calc(50%-204px)] z-40 w-12 h-12 rounded-full bg-[#C81E1E] text-white shadow-lg flex items-center justify-center hover:bg-[#991B1B] transition-transform active:scale-95 cursor-pointer"
+      className="fixed bottom-[calc(5rem+var(--admob-banner-offset,0px))] right-4 min-[460px]:right-[calc(50%-204px)] z-40 w-12 h-12 rounded-full bg-[#C81E1E] text-white shadow-lg flex items-center justify-center hover:bg-[#991B1B] transition-transform active:scale-95 cursor-pointer"
     >
       <ArrowUp className="w-5 h-5" />
     </button>

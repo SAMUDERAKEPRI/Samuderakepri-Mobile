@@ -69,7 +69,7 @@ export function ArticleDetailScreen({
   );
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="min-h-screen pb-[calc(4rem+var(--admob-banner-offset,0px))]">
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-[#233B59] bg-white/95 dark:bg-[#0F2138]/95 backdrop-blur-md">
         <div className="px-2.5 min-h-[58px] py-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 shrink-0">

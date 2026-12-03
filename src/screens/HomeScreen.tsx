@@ -65,7 +65,7 @@ export function HomeScreen({
     filteredArticles.length > 4 ? filteredArticles.length - 2 : filteredArticles.length - 1;
 
   return (
-    <div className="min-h-full pb-24">
+    <div className="min-h-full pb-[calc(6rem+var(--admob-banner-offset,0px))]">
       <MastheadTopBar
         categories={categories}
         selectedCategory={selectedCategory}

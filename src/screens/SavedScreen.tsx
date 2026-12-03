@@ -30,7 +30,7 @@ export function SavedScreen({
   const displayList = selectedTab === 'bookmarked' ? bookmarkedArticles : allArticles;
 
   return (
-    <div className="min-h-full pb-24">
+    <div className="min-h-full pb-[calc(6rem+var(--admob-banner-offset,0px))]">
       <CleanLogoTopBar isOnline={isOnline} showHeaderBanner />
 
       {!isOnline && <OfflineStatusBanner cachedCount={allArticles.length} />}

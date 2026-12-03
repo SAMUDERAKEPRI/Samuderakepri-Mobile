@@ -66,7 +66,7 @@ export function ProfileScreen({
   ];
 
   return (
-    <div className="min-h-full pb-24">
+    <div className="min-h-full pb-[calc(6rem+var(--admob-banner-offset,0px))]">
       <CleanLogoTopBar isOnline={isOnline} showHeaderBanner />
 
       <main className="px-4 pt-4 space-y-5">

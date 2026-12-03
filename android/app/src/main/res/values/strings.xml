@@ -4,4 +4,5 @@
     <string name="title_activity_main">Samudera Kepri</string>
     <string name="package_name">com.samuderakepri</string>
     <string name="custom_url_scheme">com.samuderakepri</string>
+    <string name="admob_app_id">ca-app-pub-9612998119666642~3855992597</string>
 </resources>

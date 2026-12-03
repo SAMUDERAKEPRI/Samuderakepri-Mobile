@@ -13,6 +13,19 @@ const config: CapacitorConfig = {
     captureInput: true,
     webContentsDebuggingEnabled: false,
   },
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 2200,
+      launchAutoHide: false,
+      launchFadeOutDuration: 350,
+      backgroundColor: '#003366',
+      androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER_CROP',
+      showSpinner: false,
+      splashFullScreen: false,
+      splashImmersive: false,
+    },
+  },
 };
 
 export default config;

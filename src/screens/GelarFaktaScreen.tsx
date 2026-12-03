@@ -33,7 +33,7 @@ export function GelarFaktaScreen({
   const secondary = spotlight ? investigativeArticles.slice(1) : [];
 
   return (
-    <div className="min-h-full bg-[#0B1324] text-white pb-24">
+    <div className="min-h-full bg-[#0B1324] text-white pb-[calc(6rem+var(--admob-banner-offset,0px))]">
       <CleanLogoTopBar darkStyle isOnline={isOnline} showHeaderBanner />
 
       {!isOnline && <OfflineStatusBanner cachedCount={allArticlesCount} />}

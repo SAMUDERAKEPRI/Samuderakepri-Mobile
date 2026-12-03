@@ -3,9 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { BannerAdPosition } from '@capacitor-community/admob';
 import { Bookmark, Gavel, Home, User, X } from 'lucide-react';
+import { ADMOB_CONFIG } from './config/admobConfig';
 import { useSamuderaStore } from './hooks/useSamuderaStore';
+import { hideNativeBanner, initAdMob, syncNativeBanner } from './services/admobService';
 import { ArticleDetailScreen } from './screens/ArticleDetailScreen';
 import { GelarFaktaScreen } from './screens/GelarFaktaScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -45,6 +50,83 @@ export default function App() {
     setLocalToast(msg);
     window.setTimeout(() => setLocalToast(null), 3500);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const isNative = Capacitor.isNativePlatform();
+
+    if (isNative) {
+      void initAdMob();
+    }
+
+    const hideWebSplash = () => {
+      if (cancelled) return;
+      const splashEl = document.getElementById('app-splash');
+      if (!splashEl || splashEl.classList.contains('is-hiding')) return;
+      splashEl.classList.add('is-hiding');
+      window.setTimeout(() => {
+        splashEl.remove();
+      }, 380);
+    };
+
+    const nativeTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      if (isNative) {
+        SplashScreen.hide({ fadeOutDuration: 350 }).catch(() => {
+          // Abaikan jika splash sudah tersembunyi di WebView
+        });
+      }
+      hideWebSplash();
+    }, isNative ? 220 : 650);
+
+    const safetyTimer = window.setTimeout(() => {
+      if (isNative) {
+        SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+      }
+      hideWebSplash();
+    }, 2200);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(nativeTimer);
+      window.clearTimeout(safetyTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) {
+      return;
+    }
+
+    if (!store.isOnline || webPortalUrl) {
+      void hideNativeBanner();
+      return;
+    }
+
+    if (selectedArticleId) {
+      void syncNativeBanner({
+        adId: ADMOB_CONFIG.units.bannerBawahPostingan.unitId,
+        position: BannerAdPosition.BOTTOM_CENTER,
+        marginDp: 0,
+      });
+      return;
+    }
+
+    if (activeTab === 'beranda') {
+      void syncNativeBanner({
+        adId: ADMOB_CONFIG.units.bannerHalamanDepan.unitId,
+        position: BannerAdPosition.BOTTOM_CENTER,
+        marginDp: 68,
+      });
+      return;
+    }
+
+    void syncNativeBanner({
+      adId: ADMOB_CONFIG.units.bannerAtasHeader.unitId,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      marginDp: 68,
+    });
+  }, [activeTab, selectedArticleId, webPortalUrl, store.isOnline]);
 
   const handleShare = useCallback(
     async (title: string, url: string) => {
@@ -258,7 +340,7 @@ export default function App() {
 
 function ToastBanner({ message, onClose }: { message: string; onClose: () => void }) {
   return (
-    <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[408px] w-[calc(100%-2rem)] bg-[#0F172A] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-[#233B59] flex items-center justify-between gap-3">
+    <div className="fixed bottom-[calc(5rem+var(--admob-banner-offset,0px))] left-1/2 -translate-x-1/2 z-50 max-w-[408px] w-[calc(100%-2rem)] bg-[#0F172A] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-[#233B59] flex items-center justify-between gap-3">
       <span className="leading-relaxed">{message}</span>
       <button
         type="button"

@@ -87,7 +87,7 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
     "revision": "f46afe6b04d95c72686f7df51e79170d"
   }, {
     "url": "index.html",
-    "revision": "504c5efc0f7846e337e68bb45e9e67ba"
+    "revision": "65dd3e3f20d4286d0aec589a0450f59a"
   }, {
     "url": "apple-touch-icon.png",
     "revision": "52f5f5f12270e0459132fb119f6337e9"
@@ -110,13 +110,25 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
+    "url": "assets/vendor-react-BVR2H3Ge.js",
+    "revision": null
+  }, {
+    "url": "assets/vendor-firebase-4mVCixVr.js",
+    "revision": null
+  }, {
+    "url": "assets/vendor-capacitor-D96qrrlY.js",
+    "revision": null
+  }, {
+    "url": "assets/rolldown-runtime-BLXQ4ufn.js",
+    "revision": null
+  }, {
     "url": "assets/logo_3d.png",
     "revision": null
   }, {
-    "url": "assets/index-CY8ZpUGL.css",
+    "url": "assets/index-DDwkglrh.css",
     "revision": null
   }, {
-    "url": "assets/index-C407xZ3r.js",
+    "url": "assets/index-CmYKyGxF.js",
     "revision": null
   }, {
     "url": "assets/ic_samudera_badge.png",
@@ -153,7 +165,9 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
     "revision": "4a74c57bb440592410b7901a5bdafb50"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html")));
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
+    denylist: [/^\/app-ads\.txt$/, /^\/\.well-known\//, /^\/api\//]
+  }));
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "google-fonts-cache",
     plugins: [new workbox.ExpirationPlugin({
