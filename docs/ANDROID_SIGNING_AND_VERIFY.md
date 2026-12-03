@@ -1,6 +1,6 @@
 # Panduan Verifikasi Signing Key (.jks) & SHA-256 — Samudera Kepri
 
-Dokumen ini menjadi referensi resmi verifikasi sertifikat penandatanganan rilis Android untuk aplikasi **Samudera Kepri** (**Versi 2.0.2.1.0 (Build 5)**).
+Dokumen ini menjadi referensi resmi verifikasi sertifikat penandatanganan rilis Android untuk aplikasi **Samudera Kepri** (**Versi 2.0.3.0.0 (Build 6)**).
 
 ## 1. Identitas Signing Key Resmi
 - **Package Name:** `com.samuderakepri`

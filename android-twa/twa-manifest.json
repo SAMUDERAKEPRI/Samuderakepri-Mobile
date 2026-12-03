@@ -21,8 +21,8 @@
     "path": "./keystore-samuderakepri.jks",
     "alias": "SAMUDERAKEPRI"
   },
-  "appVersionName": "2.0.2.1.0",
-  "appVersionCode": 5,
+  "appVersionName": "2.0.3.0.0",
+  "appVersionCode": 6,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://mobile.samuderakepri.co.id/manifest.webmanifest",

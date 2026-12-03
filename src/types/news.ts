@@ -54,8 +54,8 @@ export const NEWS_CATEGORIES = [
 
 export const APP_BUILD_INFO = {
   packageName: 'com.samuderakepri',
-  versionName: '2.0.2.1.0',
-  versionCode: 5,
+  versionName: '2.0.3.0.0',
+  versionCode: 6,
   compileSdk: 36,
   androidCodename: '16',
   pseNumber: '014862.01/DJAI.PSE/07/2024',

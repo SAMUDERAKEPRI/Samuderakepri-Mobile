@@ -87,7 +87,7 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
     "revision": "f46afe6b04d95c72686f7df51e79170d"
   }, {
     "url": "index.html",
-    "revision": "ad362ce6d48692036be645e60cf9cfd0"
+    "revision": "504c5efc0f7846e337e68bb45e9e67ba"
   }, {
     "url": "apple-touch-icon.png",
     "revision": "52f5f5f12270e0459132fb119f6337e9"
@@ -116,7 +116,7 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
     "url": "assets/index-CY8ZpUGL.css",
     "revision": null
   }, {
-    "url": "assets/index-BJPjNrEu.js",
+    "url": "assets/index-C407xZ3r.js",
     "revision": null
   }, {
     "url": "assets/ic_samudera_badge.png",

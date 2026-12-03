@@ -1,13 +1,13 @@
 # Audit Kesiapan Google Play Store — Samudera Kepri (`com.samuderakepri`)
 
-Ringkasan pemeriksaan kelengkapan aplikasi **Samudera Kepri** (**Versi 2.0.2.1.0 / Build 5**, Target Android SDK **36 / Android 16**) untuk pendaftaran dan review **Google Play Store**.
+Ringkasan pemeriksaan kelengkapan aplikasi **Samudera Kepri** (**Versi 2.0.3.0.0 / Build 6**, Target Android SDK **36 / Android 16**) untuk pendaftaran dan review **Google Play Store**.
 
 ---
 
 ## 1. Status Kelengkapan Saat Ini
 
 ### Sudah Lengkap & Siap
-- **Identitas & Rilis:** `com.samuderakepri`, `versionName: 2.0.2.1.0`, `versionCode: 5`, target SDK `36` (Android 16).
+- **Identitas & Rilis:** `com.samuderakepri`, `versionName: 2.0.3.0.0`, `versionCode: 6`, target SDK `36` (Android 16).
 - **Digital Asset Links:** `public/.well-known/assetlinks.json` sudah memuat `com.samuderakepri` dengan kedua SHA-256 resmi (`F2:40:8C:93:...` dan `83:2C:F9:51:...`) dan aktif di `https://mobile.samuderakepri.co.id/.well-known/assetlinks.json`.
 - **PWA & Ikon Android:** `manifest.webmanifest`, `sw.js`, ikon `192x192`, `512x512`, dan `maskable 512x512` (menggunakan logo resmi Samudera Kepri) sudah ter-build di `dist/`.
 - **AdMob & `app-ads.txt`:**

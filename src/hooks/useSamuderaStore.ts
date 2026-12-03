@@ -101,6 +101,13 @@ export function useSamuderaStore() {
 
   const reportFirestoreFailure = useCallback(
     (err: unknown, operationType: OperationType, path: string | null) => {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'unavailable') {
+        return;
+      }
       try {
         handleFirestoreError(err, operationType, path);
       } catch (structuredErr) {
