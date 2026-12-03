@@ -72,8 +72,13 @@ export const APP_BUILD_INFO = {
   ],
 } as const;
 
+export const MOBILE_APP_URL = 'https://mobile.samuderakepri.co.id';
 export const PORTAL_URL = 'https://www.samuderakepri.co.id';
 export const PRIVACY_POLICY_URL = 'https://www.samuderakepri.co.id/privacy-policy/';
+export const TERMS_OF_SERVICE_URL = 'https://www.samuderakepri.co.id/terms-conditions/';
+export const CYBER_MEDIA_GUIDELINES_URL =
+  'https://www.samuderakepri.co.id/pedoman-pemberitaan-media-siber/';
+export const EDITORIAL_CONTACT_URL = 'https://www.samuderakepri.co.id/kontak/';
 export const REDAKSI_WHATSAPP_NUMBER = '6281276520021';
 export const REDAKSI_WHATSAPP_URL =
   `https://wa.me/${REDAKSI_WHATSAPP_NUMBER}?text=${encodeURIComponent(

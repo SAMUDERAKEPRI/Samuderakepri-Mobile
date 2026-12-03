@@ -14,10 +14,14 @@ import { SavedScreen } from './screens/SavedScreen';
 import { WebPortalScreen } from './screens/WebPortalScreen';
 import {
   Article,
+  CYBER_MEDIA_GUIDELINES_URL,
+  EDITORIAL_CONTACT_URL,
   MainTab,
+  MOBILE_APP_URL,
   PORTAL_URL,
   PRIVACY_POLICY_URL,
   REDAKSI_WHATSAPP_URL,
+  TERMS_OF_SERVICE_URL,
 } from './types/news';
 
 function openExternalAnchor(url: string) {
@@ -187,9 +191,12 @@ export default function App() {
               onToggleAutoCache={store.setAutoCacheOffline}
               onToggleNotifications={store.setNotificationsEnabled}
               onOpenLiveWeb={() => setWebPortalUrl(PORTAL_URL)}
+              onOpenEditorialContact={() => setWebPortalUrl(EDITORIAL_CONTACT_URL)}
               onOpenPrivacyPolicy={() => setWebPortalUrl(PRIVACY_POLICY_URL)}
+              onOpenTermsOfService={() => setWebPortalUrl(TERMS_OF_SERVICE_URL)}
+              onOpenCyberMediaGuidelines={() => setWebPortalUrl(CYBER_MEDIA_GUIDELINES_URL)}
               onOpenWhatsApp={() => openExternalAnchor(REDAKSI_WHATSAPP_URL)}
-              onShareApp={() => handleShare('Aplikasi Berita Resmi Samudera Kepri', PORTAL_URL)}
+              onShareApp={() => handleShare('Aplikasi Berita Resmi Samudera Kepri', MOBILE_APP_URL)}
             />
           )}
         </div>

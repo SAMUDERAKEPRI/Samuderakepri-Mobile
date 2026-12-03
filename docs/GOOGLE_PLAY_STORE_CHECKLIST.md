@@ -8,14 +8,14 @@ Ringkasan pemeriksaan kelengkapan aplikasi **Samudera Kepri** (**Versi 2.0.2.1.0
 
 ### Sudah Lengkap & Siap
 - **Identitas & Rilis:** `com.samuderakepri`, `versionName: 2.0.2.1.0`, `versionCode: 5`, target SDK `36` (Android 16).
-- **Digital Asset Links:** `public/.well-known/assetlinks.json` sudah memuat `com.samuderakepri` dengan kedua SHA-256 resmi (`F2:40:8C:93:...` dan `83:2C:F9:51:...`) dan aktif di `https://samuderakepri-mobile.web.app/.well-known/assetlinks.json`.
+- **Digital Asset Links:** `public/.well-known/assetlinks.json` sudah memuat `com.samuderakepri` dengan kedua SHA-256 resmi (`F2:40:8C:93:...` dan `83:2C:F9:51:...`) dan aktif di `https://mobile.samuderakepri.co.id/.well-known/assetlinks.json`.
 - **PWA & Ikon Android:** `manifest.webmanifest`, `sw.js`, ikon `192x192`, `512x512`, dan `maskable 512x512` (menggunakan logo resmi Samudera Kepri) sudah ter-build di `dist/`.
 - **AdMob & `app-ads.txt`:**
   - App ID: `ca-app-pub-9612998119666642~3855992597`
   - 4 Unit Iklan: `Banner_Atas_Header`, `Banner_Halaman_Depan`, `Native_Feed_Utama`, `Banner_Bawah_Postingan_AdMob`
-  - `public/app-ads.txt` sudah tersedia untuk diverifikasi di `https://samuderakepri-mobile.web.app/app-ads.txt`.
+  - `public/app-ads.txt` identik dengan `https://www.samuderakepri.co.id/app-ads.txt` dan tersedia sebagai cadangan di `https://mobile.samuderakepri.co.id/app-ads.txt`.
   - Tidak ada sisa ID/skrip AdSense lama dan tidak ada ID AdMob mentah yang tampil di UI.
-- **Legalitas & Privasi di Aplikasi:** Tersedia tautan **Kebijakan Privasi** (`https://www.samuderakepri.co.id/privacy-policy/`), **Hak Cipta & Legalitas PSE Komdigi** (`014862.01/DJAI.PSE/07/2024`), serta **Lisensi Open-Source**.
+- **Legalitas & Privasi di Aplikasi:** Tautan **Kebijakan Privasi** (`https://www.samuderakepri.co.id/privacy-policy/`), **Ketentuan Layanan** (`https://www.samuderakepri.co.id/terms-conditions/`), **Pedoman Media Siber** (`https://www.samuderakepri.co.id/pedoman-pemberitaan-media-siber/`), **Kontak Redaksi** (`https://www.samuderakepri.co.id/kontak/`), **Hak Cipta & Legalitas PSE Komdigi** (`014862.01/DJAI.PSE/07/2024`), serta **Lisensi Open-Source**.
 
 ---
 
@@ -54,7 +54,7 @@ Lingkungan web ini tidak memiliki Android SDK/Gradle sehingga file `.aab` harus 
 ---
 
 ## 4. Cara Build `.aab` Cepat via Bubblewrap (Opsional jika Pakai TWA)
-Jika Anda membungkus situs `https://samuderakepri-mobile.web.app` menggunakan TWA:
+Jika Anda membungkus situs `https://mobile.samuderakepri.co.id` menggunakan TWA:
 ```bash
 npm install -g @bubblewrap/cli
 cd android-twa

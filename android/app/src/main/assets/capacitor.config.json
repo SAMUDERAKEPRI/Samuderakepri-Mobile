@@ -3,7 +3,11 @@
 	"appName": "Samudera Kepri",
 	"webDir": "dist",
 	"server": {
-		"androidScheme": "https"
+		"androidScheme": "https",
+		"allowNavigation": [
+			"*.samuderakepri.co.id",
+			"samuderakepri.co.id"
+		]
 	},
 	"android": {
 		"allowMixedContent": false,

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import {
   Bell,
+  BookOpen,
   ChevronRight,
   CloudDownload,
   FileText,
   Gavel,
   Globe,
+  Mail,
   MessageCircle,
   Moon,
+  ScrollText,
   Share2,
   ShieldCheck,
   Type,
@@ -26,7 +29,10 @@ interface ProfileScreenProps {
   onToggleAutoCache: (enabled: boolean) => void;
   onToggleNotifications: (enabled: boolean) => void;
   onOpenLiveWeb: () => void;
+  onOpenEditorialContact: () => void;
   onOpenPrivacyPolicy: () => void;
+  onOpenTermsOfService: () => void;
+  onOpenCyberMediaGuidelines: () => void;
   onOpenWhatsApp: () => void;
   onShareApp: () => void;
 }
@@ -39,7 +45,10 @@ export function ProfileScreen({
   onToggleAutoCache,
   onToggleNotifications,
   onOpenLiveWeb,
+  onOpenEditorialContact,
   onOpenPrivacyPolicy,
+  onOpenTermsOfService,
+  onOpenCyberMediaGuidelines,
   onOpenWhatsApp,
   onShareApp,
 }: ProfileScreenProps) {
@@ -172,8 +181,15 @@ export function ProfileScreen({
             <ActionRow
               icon={<Globe className="w-5 h-5 text-[#00A896]" />}
               title="Buka Portal Web Resmi"
-              subtitle="Akses versi web samuderakepri.co.id di dalam aplikasi"
+              subtitle="Akses portal utama www.samuderakepri.co.id di dalam aplikasi"
               onClick={onOpenLiveWeb}
+            />
+            <div className={dividerClass} />
+            <ActionRow
+              icon={<Mail className="w-5 h-5 text-[#00A896]" />}
+              title="Kontak Redaksi"
+              subtitle="Alamat kantor, telepon redaksi, dan informasi resmi penerbit"
+              onClick={onOpenEditorialContact}
             />
             <div className={dividerClass} />
             <ActionRow
@@ -203,6 +219,20 @@ export function ProfileScreen({
               title="Kebijakan Privasi"
               subtitle="Ketentuan privasi pembaca & pengelolaan data Samudera Kepri"
               onClick={onOpenPrivacyPolicy}
+            />
+            <div className={dividerClass} />
+            <ActionRow
+              icon={<ScrollText className="w-5 h-5 text-[#00A896]" />}
+              title="Ketentuan Layanan"
+              subtitle="Syarat dan ketentuan penggunaan portal & aplikasi Samudera Kepri"
+              onClick={onOpenTermsOfService}
+            />
+            <div className={dividerClass} />
+            <ActionRow
+              icon={<BookOpen className="w-5 h-5 text-[#00A896]" />}
+              title="Pedoman Media Siber"
+              subtitle="Pedoman pemberitaan media siber Dewan Pers & redaksi"
+              onClick={onOpenCyberMediaGuidelines}
             />
             <div className={dividerClass} />
             <ActionRow
@@ -248,7 +278,10 @@ export function ProfileScreen({
               Versi {APP_BUILD_INFO.versionName} (Build {APP_BUILD_INFO.versionCode})
             </p>
             <p className="break-words">
-              Verifikasi App Links: samuderakepri.co.id &amp; www.samuderakepri.co.id
+              Portal Penerbit: www.samuderakepri.co.id · Host Aplikasi: mobile.samuderakepri.co.id
+            </p>
+            <p className="break-words">
+              Verifikasi App Links: samuderakepri.co.id, www.samuderakepri.co.id, mobile.samuderakepri.co.id
             </p>
             <p className="text-slate-600 dark:text-slate-300 pt-1">
               Hak Cipta © 2026 PT Media Samudera Kepri. Seluruh artikel, foto, dan laporan

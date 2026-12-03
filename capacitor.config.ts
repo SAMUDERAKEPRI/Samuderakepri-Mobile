@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
+    allowNavigation: ['*.samuderakepri.co.id', 'samuderakepri.co.id'],
   },
   android: {
     allowMixedContent: false,

@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { ArrowLeft, ExternalLink, RefreshCw, Share2 } from 'lucide-react';
 import { OfflineStatusBanner } from '../components/NewsCards';
-import { PRIVACY_POLICY_URL } from '../types/news';
+import {
+  CYBER_MEDIA_GUIDELINES_URL,
+  EDITORIAL_CONTACT_URL,
+  PRIVACY_POLICY_URL,
+  TERMS_OF_SERVICE_URL,
+} from '../types/news';
 
 interface WebPortalScreenProps {
   initialUrl: string;
@@ -42,7 +47,13 @@ export function WebPortalScreen({
             <div className="text-sm font-bold truncate">
               {initialUrl === PRIVACY_POLICY_URL
                 ? 'Kebijakan Privasi'
-                : 'Portal Web Samudera Kepri'}
+                : initialUrl === TERMS_OF_SERVICE_URL
+                  ? 'Ketentuan Layanan'
+                  : initialUrl === CYBER_MEDIA_GUIDELINES_URL
+                    ? 'Pedoman Media Siber'
+                    : initialUrl === EDITORIAL_CONTACT_URL
+                      ? 'Kontak Redaksi'
+                      : 'Portal Web Samudera Kepri'}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               PT Media Samudera Kepri
